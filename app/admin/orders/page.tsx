@@ -94,6 +94,22 @@ export default async function AdminOrdersPage({
                       <span className="block text-xs text-muted tabular-nums">
                         {order.customerPhone}
                       </span>
+                      {order.customerEmail && <span className="block text-xs text-muted">{order.customerEmail}</span>}
+                      {Array.isArray(order.orderMetadata?.bookingAnswers) && order.orderMetadata.bookingAnswers.length > 0 && (
+                        <details className="mt-2 text-xs">
+                          <summary className="cursor-pointer font-semibold">Booking details</summary>
+                          <dl className="mt-2 space-y-1 break-words">
+                            {order.orderMetadata.bookingAnswers.map((answer, index) => (
+                              <div key={index}>
+                                <dt className="font-semibold">
+                                  {answer.ticket && `Ticket ${answer.ticket} · `}{answer.label}
+                                </dt>
+                                <dd>{answer.value}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                        </details>
+                      )}
                     </td>
                     <td className="px-4 py-2.5 text-xs text-ink-soft">{order.eventTitle}</td>
                     <td className="px-4 py-2.5">

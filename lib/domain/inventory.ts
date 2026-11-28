@@ -11,12 +11,15 @@ export const HOLDS = {
   cashApprovalMinutes: 120,
 } as const;
 
+import { bookingFieldsFor, bookingInputName, type BookingAnswer } from "@/lib/booking-fields";
+
 export type HoldInput = {
   eventId: number;
   ticketTypeId: number;
   quantity: number;
   customer: CustomerInput;
   holdMinutes?: number;
+  bookingForm?: FormData;
   idempotencyKey?: string | null;
   channel?: "online" | "offline_cash" | "offline_upi" | "offline_card" | "comp";
   soldBy?: number | null;
@@ -97,7 +100,7 @@ export async function createHold(input: HoldInput): Promise<HoldResult> {
 
     if (!tier) throw new DomainError("not_found", "That ticket type is not on this event.");
 
-    if (input.quantity < 1) throw new DomainError("invalid_state", "Pick at least one ticket.");
+    if (!Number.isSafeInteger(input.quantity) || input.quantity < 1) throw new DomainError("invalid_state", "Pick at least one ticket.");
     if (tier.perOrderLimit > 0 && input.quantity > tier.perOrderLimit) {
       throw new DomainError(
         "limit_exceeded",
@@ -133,6 +136,23 @@ export async function createHold(input: HoldInput): Promise<HoldResult> {
       }
     }
 
+    const answers: BookingAnswer[] = [];
+    if (channel === "online") {
+      for (const field of bookingFieldsFor(event, tier)) {
+        const count = field.perTicket ? input.quantity : 1;
+        for (let index = 0; index < count; index++) {
+          const value = String(input.bookingForm?.get(bookingInputName(field, index)) ?? "").trim();
+          if (!value && !field.required) continue;
+          if (!value || value.length > 500 ||
+              (field.kind === "yes" && value !== "Yes") ||
+              (field.kind === "number" && (!Number.isFinite(Number(value)) || Number(value) < 0))) {
+            throw new DomainError("invalid_state", `Enter a valid answer for ${field.label}.`);
+          }
+          answers.push({ label: field.label, value, ...(field.perTicket && { ticket: index + 1 }) });
+        }
+      }
+    }
+
     const customer = await upsertCustomer(tx, input.customer);
     const totalPaise = tier.pricePaise * input.quantity;
     const expiresAt = new Date(now.getTime() + holdMinutes * 60_000);
@@ -148,7 +168,15 @@ export async function createHold(input: HoldInput): Promise<HoldResult> {
         expiresAt,
         soldBy: input.soldBy ?? null,
         idempotencyKey: input.idempotencyKey ?? null,
-        utmSnapshot: input.customer.utm as Record<string, string> | null | undefined,
+        utmSnapshot: input.bookingForm
+          ? {
+              ...input.customer.utm,
+              bookingName: input.customer.name,
+              bookingPhone: input.customer.phone,
+              bookingEmail: input.customer.email,
+              bookingAnswers: answers,
+            }
+          : input.customer.utm,
         approvalStatus: input.approval ? "pending" : "not_required",
         approvalExpiresAt: input.approval ? expiresAt : null,
       })

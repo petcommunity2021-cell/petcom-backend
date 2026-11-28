@@ -5,6 +5,7 @@ import {
   startCheckout,
   type CheckoutState,
 } from "@/app/actions/checkout";
+import { bookingInputName, type BookingField } from "@/lib/booking-fields";
 import { formatPaise } from "@/lib/format";
 
 export type TierOption = {
@@ -14,6 +15,7 @@ export type TierOption = {
   left: number | null;
   perOrderLimit: number;
   includesPet: boolean;
+  bookingFields: BookingField[];
 };
 
 export function CheckoutForm({
@@ -125,13 +127,13 @@ export function CheckoutForm({
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="name">
-            Name on ticket
+            Human Name
           </label>
           <input id="name" name="name" className="field" placeholder="Asha Rao" required />
         </div>
         <div>
           <label className="label" htmlFor="phone">
-            Mobile
+            Mobile Number
           </label>
           <input
             id="phone"
@@ -145,7 +147,7 @@ export function CheckoutForm({
         </div>
         <div className="sm:col-span-2">
           <label className="label" htmlFor="email">
-            Email for the ticket
+            Email
           </label>
           <input
             id="email"
@@ -158,6 +160,28 @@ export function CheckoutForm({
           />
         </div>
       </div>
+
+      {tier?.bookingFields.map((field) =>
+        Array.from({ length: field.perTicket ? quantity : 1 }, (_, index) => {
+          const name = bookingInputName(field, index);
+          const label = field.perTicket && quantity > 1 ? `Ticket ${index + 1} · ${field.label}` : field.label;
+          return (
+            <div key={`${tier.id}-${name}`} className="mt-3">
+              <label className="label" htmlFor={name}>{label}</label>
+              {field.kind === "yes" ? (
+                <label className="flex items-center gap-2 text-sm">
+                  <input id={name} name={name} type="checkbox" value="Yes" required={field.required} />
+                  Yes
+                </label>
+              ) : (
+                <input id={name} name={name} className="field" required={field.required}
+                  type={field.kind} maxLength={500} min={field.kind === "number" ? 0 : undefined}
+                  step={field.kind === "number" ? "any" : undefined} />
+              )}
+            </div>
+          );
+        }),
+      )}
 
       <label className="mt-4 flex items-start gap-2.5 text-xs leading-relaxed text-ink-soft">
         <input type="checkbox" name="consent" className="mt-0.5 accent-teal" />

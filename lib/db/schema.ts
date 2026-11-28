@@ -25,6 +25,8 @@ const money = (name: string) => integer(name).notNull().default(0);
  * Core: events, ticket types
  * ------------------------------------------------------------------ */
 
+import type { BookingFieldConfig, OrderMetadata } from "@/lib/booking-fields";
+
 export const events = pgTable(
   "events",
   {
@@ -41,7 +43,7 @@ export const events = pgTable(
     version: integer("version").notNull().default(1),
     heroImageUrl: text("hero_image_url"),
     pixelEnabled: boolean("pixel_enabled").notNull().default(false),
-    customFields: jsonb("custom_fields").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    customFields: jsonb("custom_fields").$type<BookingFieldConfig>().notNull().default(sql`'[]'::jsonb`),
     saleStartsAt: timestamp("sale_starts_at", { withTimezone: true }),
     publishedAt: timestamp("published_at", { withTimezone: true }),
     createdAt,
@@ -137,7 +139,7 @@ export const orders = pgTable(
     idempotencyKey: text("idempotency_key"),
     expiresAt: timestamp("expires_at", { withTimezone: true }),
     soldBy: integer("sold_by").references(() => staff.id),
-    utmSnapshot: jsonb("utm_snapshot").$type<Record<string, string>>(),
+    utmSnapshot: jsonb("utm_snapshot").$type<OrderMetadata>(),
     eventIdForPixel: text("event_id_for_pixel"),
     // Cash / comp approval — plan §09
     approvalStatus: text("approval_status").notNull().default("not_required"),

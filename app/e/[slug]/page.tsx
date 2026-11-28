@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { bookingFieldsFor } from "@/lib/booking-fields";
 import { CheckoutForm, type TierOption } from "@/components/checkout-form";
 import { PublicFooter, PublicHeader, StatusPill } from "@/components/chrome";
 import { optionalStaff } from "@/lib/auth/guard";
@@ -28,6 +29,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
     left: left.get(tier.id) ?? (left.has(tier.id) ? null : tier.quantity),
     perOrderLimit: tier.perOrderLimit,
     includesPet: tier.includesPet,
+    bookingFields: bookingFieldsFor(event, tier),
   }));
 
   const open = options.some((o) => o.left === null || o.left > 0);

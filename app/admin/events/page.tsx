@@ -62,6 +62,9 @@ export default async function AdminEventsPage({
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
+                        <Link href={`/admin/events/${event.id}/fields`} className="btn btn-ghost !min-h-9 !text-xs">
+                          Booking fields
+                        </Link>
                         <StatusPill status={event.status} />
                         <span className="text-[0.7rem] text-muted">/{event.slug}</span>
                       </div>

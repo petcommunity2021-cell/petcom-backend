@@ -54,6 +54,7 @@ export async function startCheckout(
     const hold = await createHold({
       eventId,
       ticketTypeId,
+      bookingForm: formData,
       quantity,
       customer: { name, phone, email, utm: readUtm(formData), consentMarketing: consent },
     });
