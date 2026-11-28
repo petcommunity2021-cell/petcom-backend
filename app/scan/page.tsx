@@ -1,5 +1,6 @@
 import { PageHead } from "@/components/chrome";
 import { StaffShell } from "@/components/staff-shell";
+import { GateList } from "./gate";
 import { ScanConsole } from "./scan-console";
 import { requireStaff } from "@/lib/auth/guard";
 import { formatIstTime } from "@/lib/format";
@@ -8,7 +9,7 @@ import { latestScans } from "@/lib/queries";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Scanner" };
 
-export default async function ScanPage() {
+export default async function ScanPage({ searchParams }: { searchParams: Promise<{ name?: string; admitted?: string }> }) {
   const session = await requireStaff(["owner", "sales", "scanner"]);
   const recent = await latestScans(6);
 
@@ -17,12 +18,13 @@ export default async function ScanPage() {
       <PageHead
         eyebrow="Door"
         title="Scanner"
-        sub="One scan per ticket, decided by a single atomic write. A second scan is refused, not argued with."
+        sub="Search by booking name and check in the whole group."
       />
 
-      <div className="mt-5">
+      <div className="mt-5"><GateList {...await searchParams} /></div>
+      <details className="mt-4"><summary className="cursor-pointer font-semibold">QR scanner backup</summary>
         <ScanConsole staffName={session.name} />
-      </div>
+      </details>
 
       <section className="mt-6">
         <h2 className="text-sm font-extrabold uppercase tracking-[0.1em] text-muted">

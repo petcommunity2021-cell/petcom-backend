@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db/client";
 import { orders, webhookEvents } from "@/lib/db/schema";
 import { DomainError } from "@/lib/domain/errors";
+import { scheduleBookingEmails } from "@/lib/booking-email";
 import { markPaid } from "@/lib/domain/payments";
 import { verifyRazorpaySignature } from "@/lib/domain/payments-provider";
 
@@ -133,5 +134,6 @@ export async function POST(request: Request) {
     .set({ processedAt: new Date() })
     .where(eq(webhookEvents.id, rowId));
 
+  scheduleBookingEmails(order.id);
   return NextResponse.json({ ok: true, orderId: order.id });
 }

@@ -40,7 +40,8 @@ export async function markPaid(orderId: number, input: PaidInput): Promise<PaidR
       const existing = await tx
         .select({ token: tickets.qrToken })
         .from(tickets)
-        .where(eq(tickets.orderId, orderId));
+        .where(eq(tickets.orderId, orderId))
+        .orderBy(tickets.id);
       return {
         orderId,
         alreadyPaid: true,
@@ -115,7 +116,8 @@ export async function issueTickets(tx: Tx, orderId: number) {
   const pending = await tx
     .select({ id: tickets.id })
     .from(tickets)
-    .where(and(eq(tickets.orderId, orderId), eq(tickets.status, "void")));
+    .where(and(eq(tickets.orderId, orderId), eq(tickets.status, "void")))
+    .orderBy(tickets.id);
 
   const issued: { id: number; token: string }[] = [];
   for (const ticket of pending) {
@@ -138,15 +140,12 @@ async function queueTicketMessages(
   if (issued.length === 0) return;
   const [order] = await tx.select().from(orders).where(eq(orders.id, orderId)).limit(1);
 
-  await tx.insert(messages).values(
-    issued.map((t) => ({
-      customerId: order.customerId,
-      ticketId: t.id,
-      channel: "email",
-      template: "ticket_email",
-      status: "queued",
-    })),
-  );
+  if (order.channel !== "online") return;
+  const base = { customerId: order.customerId, ticketId: issued[0].id, channel: "email", status: "queued" };
+  await tx.insert(messages).values([
+    { ...base, template: "booking_confirmation" },
+    ...(issued.length > 1 && order.utmSnapshot?.guestToken ? [{ ...base, template: "guest_details" }] : []),
+  ]);
 }
 
 async function seatsLeftForOrder(tx: Tx, eventId: number, orderId: number) {

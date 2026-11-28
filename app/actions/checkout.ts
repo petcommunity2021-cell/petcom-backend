@@ -6,6 +6,7 @@ import { db } from "@/lib/db/client";
 import { orders } from "@/lib/db/schema";
 import { DomainError } from "@/lib/domain/errors";
 import { createHold } from "@/lib/domain/inventory";
+import { scheduleBookingEmails } from "@/lib/booking-email";
 import { markPaid } from "@/lib/domain/payments";
 import { normalisePhone } from "@/lib/format";
 
@@ -66,6 +67,7 @@ export async function startCheckout(
         method: "free",
         raw: { source: "free_checkout" },
       });
+      scheduleBookingEmails(orderId);
       freeTicket = result.ticketTokens[0];
     }
   } catch (error) {

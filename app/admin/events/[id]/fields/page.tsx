@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { StaffShell } from "@/components/staff-shell";
 import { requireStaff } from "@/lib/auth/guard";
-import { bookingFieldsFor, type BookingField } from "@/lib/booking-fields";
+import { bookingFieldsFor, ticketAvailability, type BookingField } from "@/lib/booking-fields";
 import { db } from "@/lib/db/client";
 import { events, ticketTypes } from "@/lib/db/schema";
 import { saveBookingField } from "./save";
@@ -69,6 +69,18 @@ export default async function BookingFieldsPage({ params, searchParams }: {
         {tiers.map((tier) => (
           <section key={tier.id} className="card p-4">
             <h2 className="mb-3 font-bold">{tier.name}</h2>
+            <form action={saveBookingField} className="mb-3 flex items-end gap-2">
+              <input type="hidden" name="eventId" value={event.id} />
+              <input type="hidden" name="tierId" value={tier.id} />
+              <label className="label flex-1">Ticket availability
+                <select name="availability" className="field" defaultValue={ticketAvailability(event.customFields, tier.id)}>
+                  <option value="available">Available</option>
+                  <option value="filling-fast">Filling fast</option>
+                  <option value="sold-out">Sold out</option>
+                </select>
+              </label>
+              <button className="btn btn-primary" name="operation" value="availability">Save status</button>
+            </form>
             {bookingFieldsFor(event, tier).map((field) => (
               <FieldEditor key={field.id} eventId={event.id} tierId={tier.id} field={field} />
             ))}

@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { and, eq, gt, isNotNull, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import { db, type Tx } from "@/lib/db/client";
 import { events, orders, ownerAlerts, ticketTypes, tickets } from "@/lib/db/schema";
@@ -11,7 +12,7 @@ export const HOLDS = {
   cashApprovalMinutes: 120,
 } as const;
 
-import { bookingFieldsFor, bookingInputName, type BookingAnswer } from "@/lib/booking-fields";
+import { bookingFieldsFor, readBookingAnswer, ticketAvailability, type BookingAnswer } from "@/lib/booking-fields";
 
 export type HoldInput = {
   eventId: number;
@@ -99,6 +100,9 @@ export async function createHold(input: HoldInput): Promise<HoldResult> {
       .for("update");
 
     if (!tier) throw new DomainError("not_found", "That ticket type is not on this event.");
+    if (ticketAvailability(event.customFields, tier.id) === "sold-out") {
+      throw new DomainError("sold_out", "This ticket type is sold out.");
+    }
 
     if (!Number.isSafeInteger(input.quantity) || input.quantity < 1) throw new DomainError("invalid_state", "Pick at least one ticket.");
     if (tier.perOrderLimit > 0 && input.quantity > tier.perOrderLimit) {
@@ -139,17 +143,14 @@ export async function createHold(input: HoldInput): Promise<HoldResult> {
     const answers: BookingAnswer[] = [];
     if (channel === "online") {
       for (const field of bookingFieldsFor(event, tier)) {
-        const count = field.perTicket ? input.quantity : 1;
-        for (let index = 0; index < count; index++) {
-          const value = String(input.bookingForm?.get(bookingInputName(field, index)) ?? "").trim();
-          if (!value && !field.required) continue;
-          if (!value || value.length > 500 ||
-              (field.kind === "yes" && value !== "Yes") ||
-              (field.kind === "number" && (!Number.isFinite(Number(value)) || Number(value) < 0))) {
-            throw new DomainError("invalid_state", `Enter a valid answer for ${field.label}.`);
-          }
-          answers.push({ label: field.label, value, ...(field.perTicket && { ticket: index + 1 }) });
+        const value = readBookingAnswer(input.bookingForm, field, 0);
+        if (!value && !field.required) continue;
+        if (!value || value.length > 500 ||
+            (field.kind === "yes" && value !== "Yes") ||
+            (field.kind === "number" && (!Number.isFinite(Number(value)) || Number(value) < 0))) {
+          throw new DomainError("invalid_state", `Enter a valid answer for ${field.label}.`);
         }
+        answers.push({ label: field.label, value, ...(field.perTicket && { ticket: 1 }) });
       }
     }
 
@@ -175,6 +176,8 @@ export async function createHold(input: HoldInput): Promise<HoldResult> {
               bookingPhone: input.customer.phone,
               bookingEmail: input.customer.email,
               bookingAnswers: answers,
+              guestToken: input.quantity > 1 ? randomBytes(24).toString("base64url") : undefined,
+              guestFields: JSON.stringify(bookingFieldsFor(event, tier).filter((field) => field.perTicket)),
             }
           : input.customer.utm,
         approvalStatus: input.approval ? "pending" : "not_required",

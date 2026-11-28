@@ -5,7 +5,8 @@ import {
   startCheckout,
   type CheckoutState,
 } from "@/app/actions/checkout";
-import { bookingInputName, type BookingField } from "@/lib/booking-fields";
+import { type BookingField, type TicketAvailability } from "@/lib/booking-fields";
+import { BookingFieldInput } from "./booking-field-input";
 import { formatPaise } from "@/lib/format";
 
 export type TierOption = {
@@ -16,14 +17,17 @@ export type TierOption = {
   perOrderLimit: number;
   includesPet: boolean;
   bookingFields: BookingField[];
+  availability: TicketAvailability;
 };
 
 export function CheckoutForm({
   eventId,
   tiers,
+  emailEnabled,
 }: {
   eventId: number;
   tiers: TierOption[];
+  emailEnabled: boolean;
 }) {
   const [state, formAction, pending] = useActionState<CheckoutState, FormData>(
     startCheckout,
@@ -79,11 +83,10 @@ export function CheckoutForm({
                 <span>
                   <span className="block text-sm font-bold">{option.name}</span>
                   <span className="block text-xs text-muted">
-                    {disabled
-                      ? "Sold out"
-                      : option.includesPet
-                        ? "Includes one pet · " + (option.left === null ? "Available" : option.left + " left")
-                        : (option.left === null ? "Available" : option.left + " left")}
+                    {disabled ? <span className="font-semibold text-red-700">Sold out</span>
+                      : option.availability === "filling-fast"
+                        ? <span className="rounded bg-yellow-100 px-1.5 py-0.5 font-semibold text-yellow-900">Filling fast</span>
+                        : "Available"}
                   </span>
                 </span>
               </span>
@@ -161,33 +164,15 @@ export function CheckoutForm({
         </div>
       </div>
 
-      {tier?.bookingFields.map((field) =>
-        Array.from({ length: field.perTicket ? quantity : 1 }, (_, index) => {
-          const name = bookingInputName(field, index);
-          const label = field.perTicket && quantity > 1 ? `Ticket ${index + 1} · ${field.label}` : field.label;
-          return (
-            <div key={`${tier.id}-${name}`} className="mt-3">
-              <label className="label" htmlFor={name}>{label}</label>
-              {field.kind === "yes" ? (
-                <label className="flex items-center gap-2 text-sm">
-                  <input id={name} name={name} type="checkbox" value="Yes" required={field.required} />
-                  Yes
-                </label>
-              ) : (
-                <input id={name} name={name} className="field" required={field.required}
-                  type={field.kind} maxLength={500} min={field.kind === "number" ? 0 : undefined}
-                  step={field.kind === "number" ? "any" : undefined} />
-              )}
-            </div>
-          );
-        }),
-      )}
+      {tier?.bookingFields.map((field) => (
+        <BookingFieldInput key={`${tier.id}-${field.id}`} field={field} index={0} />
+      ))}
+      {quantity > 1 && <p className="mt-3 text-sm text-muted">{emailEnabled ? "We’ll email a separate form for the remaining guests after booking." : "Complete the remaining guest details from your ticket confirmation page."}</p>}
 
       <label className="mt-4 flex items-start gap-2.5 text-xs leading-relaxed text-ink-soft">
         <input type="checkbox" name="consent" className="mt-0.5 accent-teal" />
         <span>
-          Send me the occasional Petcom event announcement. Transactional messages about this
-          booking are sent regardless.
+          Send me the occasional Petcom event announcement.
         </span>
       </label>
 

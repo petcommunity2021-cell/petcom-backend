@@ -8,9 +8,10 @@ import { formatIstDateTime, formatIstTime, maskEmail, maskPhone } from "@/lib/fo
 import { ticketByToken, ticketsForOrder } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
+export const metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" as const };
 
 function baseUrl() {
-  return process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000";
+  return process.env.PETCOM_TICKET_URL ?? process.env.APP_URL ?? process.env.NEXT_PUBLIC_BASE_URL ?? "http://localhost:3000";
 }
 
 export default async function TicketPage({ params }: { params: Promise<{ token: string }> }) {
@@ -47,7 +48,7 @@ export default async function TicketPage({ params }: { params: Promise<{ token: 
             </span>
             <div>
               <p className="text-sm font-bold" style={{ color: "var(--color-teal-ink)" }}>
-                This ticket has already been scanned
+                This ticket has already been checked in
               </p>
               <p className="text-xs text-ink-soft">
                 Admitted at {ticket.checkedInAt ? formatIstTime(ticket.checkedInAt) : "the gate"}.
@@ -57,6 +58,13 @@ export default async function TicketPage({ params }: { params: Promise<{ token: 
           </div>
         ) : null}
 
+        {order.status === "paid" && typeof order.utmSnapshot?.guestToken === "string" &&
+          order.utmSnapshot.guestDetailsComplete !== "yes" &&
+          siblings.every((other) => other.id > ticket.id) && (
+          <Link className="btn btn-primary mb-4" href={`/guest-details/${order.utmSnapshot.guestToken}`}>
+            Complete guest details
+          </Link>
+        )}
         <article className="card overflow-hidden">
           <header
             className="px-5 py-5 text-white"
@@ -120,8 +128,7 @@ export default async function TicketPage({ params }: { params: Promise<{ token: 
 
           <footer className="border-t border-line bg-cream/60 px-5 py-4">
             <p className="text-xs leading-relaxed text-muted">
-              Show this at the gate. One scan per ticket. Screenshots work, but the code is
-              single-use — do not post it publicly.
+              At the gate, give staff the booking name to check in your group. Keep this ticket private.
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <PrintButton />

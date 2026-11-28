@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { bookingFieldsFor } from "@/lib/booking-fields";
+import { bookingFieldsFor, ticketAvailability } from "@/lib/booking-fields";
 import { CheckoutForm, type TierOption } from "@/components/checkout-form";
 import { PublicFooter, PublicHeader, StatusPill } from "@/components/chrome";
 import { optionalStaff } from "@/lib/auth/guard";
@@ -26,7 +26,8 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
     id: tier.id,
     name: tier.name,
     pricePaise: tier.pricePaise,
-    left: left.get(tier.id) ?? (left.has(tier.id) ? null : tier.quantity),
+    left: ticketAvailability(event.customFields, tier.id) === "sold-out" ? 0 : left.get(tier.id) ?? (left.has(tier.id) ? null : tier.quantity),
+    availability: ticketAvailability(event.customFields, tier.id),
     perOrderLimit: tier.perOrderLimit,
     includesPet: tier.includesPet,
     bookingFields: bookingFieldsFor(event, tier),
@@ -34,7 +35,6 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
   const open = options.some((o) => o.left === null || o.left > 0);
   const sellable = event.status === "on_sale" || event.status === "scheduled";
-  const totalLeft = options.reduce((sum, option) => sum + (option.left ?? 0), 0);
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -51,9 +51,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <StatusPill status={event.status} />
-              {options.every((option) => option.left !== null) && totalLeft > 0 && totalLeft <= 10 ? (
-                <span className="pill pill-warn">{totalLeft} left</span>
-              ) : null}
+
             </div>
 
             <h1 className="mt-3 text-3xl font-bold leading-tight sm:text-[2.6rem]">{event.title}</h1>
@@ -101,7 +99,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
             <div className="mt-6 grid gap-3 sm:grid-cols-3">
               {[
-                { title: "One QR per attendee", body: "Nobody shares a code through the gate." },
+                { title: "Check in by name", body: "Give staff the booking name to check in your group." },
                 { title: "Refunds on cancellation", body: "If we cancel, you are refunded in full." },
                 { title: "Pets welcome", body: "Where the venue allows, bring the whole family." },
               ].map((item) => (
@@ -129,7 +127,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
                 </Link>
               </div>
             ) : (
-              <CheckoutForm eventId={event.id} tiers={options} />
+              <CheckoutForm eventId={event.id} tiers={options} emailEnabled={Boolean(process.env.RESEND_API_KEY && process.env.PETCOM_FROM_EMAIL)} />
             )}
 
             {options.length > 0 ? (

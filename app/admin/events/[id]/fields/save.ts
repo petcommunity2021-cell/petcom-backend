@@ -31,6 +31,14 @@ export async function saveBookingField(form: FormData) {
       const [tier] = await tx.select().from(ticketTypes)
         .where(and(eq(ticketTypes.id, tierId), eq(ticketTypes.eventId, eventId)));
       if (!event || !tier) throw new Error("Missing event or tier");
+      const saved = Array.isArray(event.customFields) ? {} : event.customFields;
+      if (operation === "availability") {
+        const status = form.get("availability");
+        if (status !== "available" && status !== "filling-fast" && status !== "sold-out") throw new Error("Invalid availability");
+        await tx.update(events).set({ customFields: { ...saved, [`availability:${tierId}`]: status },
+          updatedAt: new Date() }).where(eq(events.id, eventId));
+        return;
+      }
       const before = bookingFieldsFor(event, tier);
       if (id && !before.some((entry) => entry.id === id)) throw new Error("Field no longer exists");
       let after: BookingField[];
@@ -42,7 +50,6 @@ export async function saveBookingField(form: FormData) {
       } else {
         throw new Error("Invalid field change");
       }
-      const saved = Array.isArray(event.customFields) ? {} : event.customFields;
       await tx.update(events).set({
         customFields: { ...saved, [tierId]: after },
         updatedAt: new Date(),

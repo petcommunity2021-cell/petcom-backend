@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db/client";
 import { orders } from "@/lib/db/schema";
+import { scheduleBookingEmails } from "@/lib/booking-email";
 import { markPaid } from "@/lib/domain/payments";
 import {
   fetchRazorpayPayment,
@@ -83,6 +84,7 @@ export async function POST(request: Request) {
     });
 
     const token = paid.ticketTokens[0];
+    scheduleBookingEmails(orderId);
     return NextResponse.json({ redirect: token ? `/ticket/${token}` : "/" });
   } catch (error) {
     if (error instanceof DomainError) {
