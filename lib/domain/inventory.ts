@@ -12,7 +12,7 @@ export const HOLDS = {
   cashApprovalMinutes: 120,
 } as const;
 
-import { bookingFieldsFor, readBookingAnswer, ticketAvailability, type BookingAnswer } from "@/lib/booking-fields";
+import { bookingFieldsFor, readBookingAnswer, requiresDesiRegistration, ticketAvailability, type BookingAnswer } from "@/lib/booking-fields";
 
 export type HoldInput = {
   eventId: number;
@@ -142,6 +142,9 @@ export async function createHold(input: HoldInput): Promise<HoldResult> {
 
     const answers: BookingAnswer[] = [];
     if (channel === "online") {
+      if (requiresDesiRegistration(tier) && input.bookingForm?.get("desiRegistrationComplete") !== "yes") {
+        throw new DomainError("invalid_state", "Submit the Free Desi registration form and confirm it before booking.");
+      }
       for (const field of bookingFieldsFor(event, tier)) {
         const value = readBookingAnswer(input.bookingForm, field, 0);
         if (!value && !field.required) continue;
