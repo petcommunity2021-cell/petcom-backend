@@ -18,13 +18,12 @@ export default async function ScanPage({ searchParams }: { searchParams: Promise
       <PageHead
         eyebrow="Door"
         title="Scanner"
-        sub="Search by booking name and check in the whole group."
+        sub="Search by booking name for group entry, or scan individual tickets."
       />
 
-      <div className="mt-5"><GateList {...await searchParams} /></div>
-      <details className="mt-4"><summary className="cursor-pointer font-semibold">QR scanner backup</summary>
-        <ScanConsole staffName={session.name} />
-      </details>
+      <ScanConsole staffName={session.name}>
+        <GateList {...await searchParams} />
+      </ScanConsole>
 
       <section className="mt-6">
         <h2 className="text-sm font-extrabold uppercase tracking-[0.1em] text-muted">

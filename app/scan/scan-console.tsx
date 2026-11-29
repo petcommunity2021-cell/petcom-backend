@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { CheckInOutcome } from "@/lib/domain/checkin";
 
@@ -22,8 +22,9 @@ const TONE_STYLE: Record<string, string> = {
   bad: "border-[#f3c9c4] bg-bad-soft text-bad",
 };
 
-export function ScanConsole({ staffName }: { staffName: string }) {
+export function ScanConsole({ staffName, children }: { staffName: string; children: ReactNode }) {
   const router = useRouter();
+  const [scannerOpen, setScannerOpen] = useState(false);
   const [token, setToken] = useState("");
   const [outcome, setOutcome] = useState<CheckInOutcome | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -141,7 +142,19 @@ export function ScanConsole({ staffName }: { staffName: string }) {
   const verdict = outcome ? VERDICT[outcome.result] : null;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
+    <div className="mt-5 space-y-4">
+      <div className="grid items-start gap-3 sm:grid-cols-[1fr_auto]">
+        {children}
+        <button type="button" className="btn btn-primary" aria-expanded={scannerOpen}
+          aria-controls="qr-scanner" disabled={busy} onClick={() => {
+            setScannerOpen(true);
+            if (camera === "off" && cameraSupported) void startCamera();
+          }}>
+          Scan QR
+        </button>
+      </div>
+      <div id="qr-scanner" hidden={!scannerOpen}>
+        <div className="grid gap-4 lg:grid-cols-[1.05fr_0.95fr]">
       <section className="card p-5">
         <h2 className="text-lg font-bold">Scan or paste a code</h2>
         <p className="mt-1 text-sm text-ink-soft">
@@ -164,7 +177,6 @@ export function ScanConsole({ staffName }: { staffName: string }) {
             placeholder="paste /ticket/… or the code"
             value={token}
             onChange={(event) => setToken(event.target.value)}
-            autoFocus
             autoComplete="off"
             spellCheck={false}
           />
@@ -238,7 +250,7 @@ export function ScanConsole({ staffName }: { staffName: string }) {
                       timeZone: "Asia/Kolkata",
                     })
                   : "an earlier scan"}
-                . A second person with this code is not allowed in.
+                . This ticket has already been checked in.
               </p>
             ) : null}
             {outcome.result === "admitted" ? (
@@ -268,6 +280,8 @@ export function ScanConsole({ staffName }: { staffName: string }) {
           </p>
         </div>
       </section>
+        </div>
+      </div>
     </div>
   );
 }
