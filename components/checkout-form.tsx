@@ -5,7 +5,7 @@ import {
   startCheckout,
   type CheckoutState,
 } from "@/app/actions/checkout";
-import { type BookingField, type TicketAvailability } from "@/lib/booking-fields";
+import { desiRegistrationUrl, requiresDesiRegistration, type BookingField, type TicketAvailability } from "@/lib/booking-fields";
 import { BookingFieldInput } from "./booking-field-input";
 import { formatPaise } from "@/lib/format";
 
@@ -37,6 +37,7 @@ export function CheckoutForm({
   const firstOpen = tiers.find((t) => t.left === null || t.left > 0) ?? tiers[0];
   const [tierId, setTierId] = useState<number>(firstOpen?.id ?? 0);
   const [quantity, setQuantity] = useState(1);
+  const [desiFormOpened, setDesiFormOpened] = useState(false);
 
   const tier = tiers.find((t) => t.id === tierId) ?? firstOpen;
   const maxQuantity = Math.max(1, Math.min(tier?.left ?? tier?.perOrderLimit ?? 1, tier?.perOrderLimit ?? 1));
@@ -182,7 +183,21 @@ export function CheckoutForm({
         </p>
       ) : null}
 
-      <button type="submit" className="btn btn-primary mt-5 w-full" disabled={pending || soldOut}>
+      {tier && requiresDesiRegistration(tier) && (
+        <fieldset className="mt-4 rounded-xl border border-line p-3">
+          <legend className="font-bold">Free Desi ticket registration</legend>
+          <p className="mb-2 text-sm">Fill in the Google Form, then return here to get your ticket.</p>
+          <a href={desiRegistrationUrl} target="_blank" rel="noopener noreferrer"
+            className="text-sm font-bold underline" onClick={() => setDesiFormOpened(true)}>
+            Open Google Form (new tab)
+          </a>
+          <label className="mt-3 flex items-start gap-2 text-sm">
+            <input type="checkbox" name="desiRegistrationComplete" value="yes" required disabled={!desiFormOpened} />
+            I submitted the Google Form.
+          </label>
+        </fieldset>
+      )}
+      <button type="submit" className="btn btn-primary mt-5 w-full" disabled={pending || soldOut || Boolean(tier && requiresDesiRegistration(tier) && !desiFormOpened)}>
         {soldOut ? "Sold out" : pending ? "Holding your seats…" : `Hold seats · ${formatPaise(total)}`}
       </button>
       <p className="mt-2 text-center text-[0.7rem] text-muted">
