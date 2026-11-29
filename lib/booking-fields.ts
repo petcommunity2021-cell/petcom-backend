@@ -45,7 +45,7 @@ export function ticketAvailability(config: BookingFieldConfig, tierId: number): 
 }
 
 export const bookingChoices: Record<string, string[]> = {
-  "dog-breed": ["Indie", "Labrador Retriever", "Golden Retriever", "German Shepherd", "Beagle", "Pug", "Shih Tzu", "Siberian Husky", "French Bulldog", "English Bulldog", "Dachshund", "Pomeranian", "Cocker Spaniel", "Rottweiler", "Mixed Breed"],
+  "dog-breed": ["Golden Retriever","Labrador","Shih Tzu","Beagle","German Shepherd","Pug","Indie","Lhasa Apso","Husky","Pomeranian","American Bully","Rottweiler","French Bulldog","Cocker Spaniel","Boxer","Maltese","Pitbull","Great Dane","Indian Spitz","Chow Chow","Himalayan Mastiff","Poodle","Pitbull Terrier","St. Bernard","American Cocker Spaniel","Dachshund","Doberman","Dalmatian","Chihuahua","Yorkshire Terrier","Bullmastiff","Tibetan Mastiff","Akita","Samoyed"],
   "dog-age": Array.from({ length: 31 }, (_, age) => String(age)),
   referral: ["Instagram", "Facebook", "WhatsApp", "Google", "Friend or family", "Petcom website", "Previous Petcom event", "Poster or flyer", "Other social media"],
 };
@@ -55,6 +55,12 @@ export function readBookingAnswer(form: FormData | undefined, field: BookingFiel
   const selected = String(form?.get(name) ?? "").trim();
   const choices = bookingChoices[field.id];
   if (choices && selected === "__other") return String(form?.get(`${name}-other`) ?? "").trim();
-  if (choices && !choices.includes(selected)) return "";
+  if (choices && selected && !choices.includes(selected)) return "";
   return selected;
+}
+
+export const desiRegistrationUrl = "https://forms.gle/9RjLZ2WcRv8p6ua8A";
+
+export function requiresDesiRegistration(tier: { name: string; pricePaise: number }) {
+  return tier.pricePaise === 0 && /\b(?:desi|indie)\b/i.test(tier.name);
 }
